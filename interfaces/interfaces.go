@@ -21,13 +21,23 @@ func main() {
 	printEmployeeInfo(c)
 	printEmployeeInfo(ft)
 
-	e := email{
-		isSubscribed: false,
-		body:         "Hey Mel I am in love with u",
+	email := email{
+		isSubscribed: true,
+		body:         "Hey Mel how are you doing?",
+		toAddress:    "Meline DANG",
 	}
 
-	printExpense(e)
-	printFormat(e)
+	sms := sms{
+		isSubscribed:  true,
+		body:          "Hey Dylan how are you doing?",
+		toPhoneNumber: "0665203305",
+	}
+
+	emailReport, cost := getExpenseReport(email)
+	fmt.Printf("Report: %v - Cost: %v\n", emailReport, cost)
+
+	smsReport, cost := getExpenseReport(sms)
+	fmt.Printf("Report: %v - Cost: %v\n", smsReport, cost)
 }
 
 func printEmployeeInfo(e employee) {
@@ -69,51 +79,69 @@ func (ft fullTime) getSalary() int {
 	return ft.salary
 }
 
+func getExpenseReport(e expense) (string, float64) {
+	switch smth := e.(type) {
+	case email:
+		return smth.toAddress, smth.cost()
+	case sms:
+		return smth.toPhoneNumber, smth.cost()
+	default:
+		return "", 0.0
+	}
+}
+
 type expense interface {
-	cost() int
+	cost() float64
+}
+
+type email struct {
+	isSubscribed bool
+	body         string
+	toAddress    string
+}
+
+type sms struct {
+	isSubscribed  bool
+	body          string
+	toPhoneNumber string
+}
+
+type invalid struct{}
+
+func (e email) cost() float64 {
+	if !e.isSubscribed {
+		return float64(len(e.body)) * .05
+	}
+	return float64(len(e.body)) * .01
+}
+
+func (s sms) cost() float64 {
+	if !s.isSubscribed {
+		return float64(len(s.body)) * .1
+	}
+	return float64(len(s.body)) * .03
+}
+
+func (i invalid) cost() float64 {
+	return 0.0
 }
 
 type formatter interface {
 	format() string
 }
 
-type email struct {
-	isSubscribed bool
-	body         string
+type plainText struct {
+	message string
 }
 
-func (e email) cost() int {
-	total := 0
-
-	if e.isSubscribed {
-		total = 2 * len(e.body)
-	} else {
-		total = 5 * len(e.body)
-	}
-
-	return total
+type bold struct {
+	message string
 }
 
-func (e email) format() string {
-	str := ""
-
-	if e.isSubscribed {
-		str = fmt.Sprintf("'%v' | Subscribed", e.body)
-	} else {
-		str = fmt.Sprintf("'%v' | Not Subscribed", e.body)
-	}
-
-	return str
+type code struct {
+	message string
 }
 
-func printExpense(e expense) {
-	cost := e.cost()
-
-	fmt.Printf("This expense is %v$\n", cost)
-}
-
-func printFormat(f formatter) {
-	format := f.format()
-
-	fmt.Println(format)
+func sendMessage(format formatter) string {
+	return format.format() // Adjusted to call Format without an argument
 }
